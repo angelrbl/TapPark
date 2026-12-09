@@ -1,0 +1,28 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js build outputs
+/.next/
+/out/
+/build/
+next-env.d.ts
+*.tsbuildinfo
+
+# Environment variables & local dev storage (never commit secrets or parking locations!)
+.env
+.env.*
+!.env.example
+.tappark-dev-store.json
+
+# Testing & coverage
+/coverage/
+
+# Vercel
+.vercel
+
+# Logs & OS files
+npm-debug.log*
+.DS_Store
+Thumbs.db
