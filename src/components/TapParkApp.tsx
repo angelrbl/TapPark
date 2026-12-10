@@ -36,6 +36,8 @@ import { buildMeterReminderIcs } from '@/lib/ics';
 import {
   clearPendingOp,
   clearStoredToken,
+  hasSpotChanges,
+  isPendingOpRedundant,
   loadCachedState,
   loadPendingOp,
   loadStoredToken,
@@ -109,6 +111,18 @@ async function apiRequest<T>(
   return data;
 }
 
+function isNetworkOrOfflineError(err: unknown): boolean {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
+  const status = (err as { status?: number } | null)?.status;
+  return status === undefined;
+}
+
+function describePendingOp(op: PendingOperation): string {
+  if (op.kind === 'create') return 'Queued spot ready to sync.';
+  if (op.kind === 'clear') return 'Queued spot removal ready to sync.';
+  return 'Queued parking notes ready to sync.';
+}
+
 function subscribeOnlineStatus(callback: () => void): () => void {
   window.addEventListener('online', callback);
   window.addEventListener('offline', callback);
@@ -160,11 +174,40 @@ export default function TapParkApp() {
   }, []);
 
   const flushPendingOperation = useCallback(
-    async (activeToken: string) => {
+    async (
+      activeToken: string,
+      options: { announce?: boolean } = {},
+    ): Promise<'synced' | 'redundant' | 'none' | 'unauthorized' | 'failed'> => {
       const pending = loadPendingOp();
-      if (!pending || !navigator.onLine) return;
+      if (!pending) {
+        setPendingOp(null);
+        return 'none';
+      }
+      if (!navigator.onLine) {
+        if (options.announce) {
+          setToast({ message: 'Still offline — reconnect to sync.' });
+        }
+        return 'failed';
+      }
+
       setIsSyncing(true);
       try {
+        const latest = await apiRequest<{ state: ParkingState }>(
+          '/api/parking',
+          activeToken,
+        );
+
+        if (isPendingOpRedundant(pending, latest.state)) {
+          clearPendingOp();
+          setPendingOp(null);
+          updateLocalState(latest.state);
+          setAuthError(null);
+          if (options.announce) {
+            setToast({ message: 'Already up to date — cleared stale queue.' });
+          }
+          return 'redundant';
+        }
+
         if (pending.kind === 'create') {
           const res = await apiRequest<{ state: ParkingState }>(
             '/api/parking',
@@ -193,18 +236,42 @@ export default function TapParkApp() {
           );
           updateLocalState(res.state);
         }
+
         clearPendingOp();
         setPendingOp(null);
+        setAuthError(null);
+        if (options.announce) {
+          setToast({ message: 'Offline changes synced.' });
+        }
+        return 'synced';
       } catch (err) {
         const status = (err as { status?: number }).status;
         if (status === 401) {
           clearStoredToken();
           setToken(null);
           setAuthError('Access key is invalid or was rotated.');
-        } else if (status === 400 || status === 404) {
+          return 'unauthorized';
+        }
+        if (status === 400 || status === 404 || status === 409) {
           clearPendingOp();
           setPendingOp(null);
+          if (options.announce) {
+            setToast({
+              message:
+                err instanceof Error
+                  ? `Cleared invalid queued change (${err.message}).`
+                  : 'Cleared invalid queued change.',
+            });
+          }
+          return 'redundant';
         }
+        if (options.announce) {
+          setToast({
+            message:
+              err instanceof Error ? `Sync failed: ${err.message}` : 'Sync failed.',
+          });
+        }
+        return 'failed';
       } finally {
         setIsSyncing(false);
       }
@@ -214,9 +281,13 @@ export default function TapParkApp() {
 
   const fetchLatestState = useCallback(
     async (activeToken: string) => {
+      if (loadPendingOp()) {
+        const outcome = await flushPendingOperation(activeToken);
+        return outcome !== 'unauthorized';
+      }
+
       setIsSyncing(true);
       try {
-        await flushPendingOperation(activeToken);
         const res = await apiRequest<{ state: ParkingState }>(
           '/api/parking',
           activeToken,
@@ -292,6 +363,15 @@ export default function TapParkApp() {
           clearStoredToken();
           setToken(null);
           setAuthError('Access key expired or invalid.');
+          return;
+        }
+        if (!isNetworkOrOfflineError(err)) {
+          setToast({
+            message:
+              err instanceof Error
+                ? `Could not save: ${err.message}`
+                : 'Could not save location.',
+          });
           return;
         }
         const queued = queuePendingOp({
@@ -462,6 +542,11 @@ export default function TapParkApp() {
 
   async function handleSaveNotes(patch: UpdateParkingInput) {
     if (!token || !state.current) return;
+    if (!hasSpotChanges(state.current, patch)) {
+      setShowNotesSheet(false);
+      return;
+    }
+
     setIsSavingNotes(true);
     const nowIso = new Date().toISOString();
 
@@ -491,6 +576,9 @@ export default function TapParkApp() {
         setAuthError('Access key invalid.');
         return;
       }
+      if (!isNetworkOrOfflineError(err)) {
+        throw err;
+      }
       const queued = queuePendingOp({
         kind: 'update',
         payload: patch,
@@ -507,14 +595,21 @@ export default function TapParkApp() {
 
   async function handleSaveDraggedPin() {
     if (!draftPin) return;
-    await handleSaveNotes({
-      lat: draftPin.lat,
-      lng: draftPin.lng,
-      accuracyMeters: null,
-      locationSource: 'manual_pin',
-    });
-    setIsEditingPin(false);
-    setDraftPin(null);
+    try {
+      await handleSaveNotes({
+        lat: draftPin.lat,
+        lng: draftPin.lng,
+        accuracyMeters: null,
+        locationSource: 'manual_pin',
+      });
+      setIsEditingPin(false);
+      setDraftPin(null);
+    } catch (err) {
+      setToast({
+        message:
+          err instanceof Error ? `Could not save pin: ${err.message}` : 'Could not save pin.',
+      });
+    }
   }
 
   async function handleUndo() {
@@ -551,7 +646,23 @@ export default function TapParkApp() {
         message: 'Parking spot cleared.',
         canUndo: Boolean(res.state.previous),
       });
-    } catch {
+    } catch (err) {
+      const status = (err as { status?: number }).status;
+      if (status === 401) {
+        clearStoredToken();
+        setToken(null);
+        setAuthError('Access key expired or invalid.');
+        return;
+      }
+      if (!isNetworkOrOfflineError(err)) {
+        setToast({
+          message:
+            err instanceof Error
+              ? `Could not clear spot: ${err.message}`
+              : 'Could not clear spot.',
+        });
+        return;
+      }
       const queued = queuePendingOp({ kind: 'clear', queuedAt: nowIso });
       setPendingOp(queued);
       updateLocalState({ current: null, previous: state.current });
@@ -560,6 +671,15 @@ export default function TapParkApp() {
         canUndo: true,
       });
     }
+  }
+
+  async function handleDiscardPendingOp() {
+    clearPendingOp();
+    setPendingOp(null);
+    if (token && navigator.onLine) {
+      await fetchLatestState(token);
+    }
+    setToast({ message: 'Discarded unsynced local changes.' });
   }
 
   function handleLocateUser() {
@@ -735,21 +855,36 @@ export default function TapParkApp() {
       </header>
 
       {(!isOnline || pendingOp) && (
-        <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-[#FCD34D] bg-[#FFFBEB] px-3.5 py-2.5 text-xs text-[#92400E]">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#FCD34D] bg-[#FFFBEB] px-3.5 py-2.5 text-xs text-[#92400E]">
           <span className="inline-flex items-center gap-2 font-medium">
             <WifiOff className="h-3.5 w-3.5 shrink-0" />
-            {isOnline
-              ? 'Offline changes ready to sync.'
-              : 'Offline — saved on this phone.'}
+            {pendingOp
+              ? isOnline
+                ? describePendingOp(pendingOp)
+                : 'Offline — changes queued on this phone.'
+              : 'Offline mode.'}
           </span>
-          {isOnline && pendingOp && (
-            <button
-              type="button"
-              onClick={() => void flushPendingOperation(token)}
-              className="shrink-0 rounded-md bg-[#111315] px-2.5 py-1 font-semibold text-white"
-            >
-              Sync
-            </button>
+          {pendingOp && (
+            <div className="flex items-center gap-1.5">
+              {isOnline && (
+                <button
+                  type="button"
+                  disabled={isSyncing}
+                  onClick={() => void flushPendingOperation(token, { announce: true })}
+                  className="shrink-0 rounded-md bg-[#111315] px-2.5 py-1 font-semibold text-white disabled:opacity-50"
+                >
+                  {isSyncing ? 'Syncing...' : 'Sync'}
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={isSyncing}
+                onClick={() => void handleDiscardPendingOp()}
+                className="shrink-0 rounded-md border border-[#F59E0B]/50 bg-white px-2 py-1 font-semibold text-[#92400E] hover:bg-[#FEF3C7] disabled:opacity-50"
+              >
+                Discard
+              </button>
+            </div>
           )}
         </div>
       )}

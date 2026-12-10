@@ -9,7 +9,14 @@ import {
   haversineDistanceMeters,
 } from '../geo';
 import { buildMeterReminderIcs } from '../ics';
-import { queuePendingOp } from '../offlineQueue';
+import {
+  hasSpotChanges,
+  isPendingOpRedundant,
+  loadPendingOp,
+  PENDING_OP_KEY,
+  queuePendingOp,
+} from '../offlineQueue';
+import type { ParkingSpot } from '../types';
 
 class MemoryStorage implements Storage {
   private map = new Map<string, string>();
@@ -132,5 +139,99 @@ describe('offlineQueue', () => {
       expect(coalesced.payload.notes).toBe('Yellow pillar');
       expect(coalesced.payload.clientUpdatedAt).toBe('2026-12-09T10:01:00.000Z');
     }
+  });
+
+  it('detects redundant queued updates, clears, and stale creates', () => {
+    const activeSpot: ParkingSpot = {
+      id: 'spot-1',
+      lat: 40.4,
+      lng: -3.7,
+      accuracyMeters: 10,
+      locationSource: 'gps',
+      floor: 'B2',
+      zone: 'Orange',
+      spotNumber: '42',
+      notes: 'Near elevator',
+      meterExpiresAt: null,
+      parkedAt: '2026-12-10T10:00:00.000Z',
+      updatedAt: '2026-12-10T10:05:00.000Z',
+    };
+
+    expect(
+      hasSpotChanges(activeSpot, {
+        floor: 'B2',
+        zone: 'Orange',
+        spotNumber: '42',
+        notes: 'Near elevator',
+        meterExpiresAt: null,
+      }),
+    ).toBe(false);
+
+    expect(
+      hasSpotChanges(activeSpot, {
+        floor: 'B3',
+      }),
+    ).toBe(true);
+
+    // Update queued before a newer parking session is redundant
+    expect(
+      isPendingOpRedundant(
+        {
+          kind: 'update',
+          queuedAt: '2026-12-10T09:00:00.000Z',
+          payload: { notes: 'Old garage note' },
+        },
+        { current: activeSpot, previous: null },
+      ),
+    ).toBe(true);
+
+    // Update that already matches server is redundant
+    expect(
+      isPendingOpRedundant(
+        {
+          kind: 'update',
+          queuedAt: '2026-12-10T10:06:00.000Z',
+          payload: { floor: 'B2', notes: 'Near elevator' },
+        },
+        { current: activeSpot, previous: null },
+      ),
+    ).toBe(true);
+
+    // Clear when server is already empty is redundant
+    expect(
+      isPendingOpRedundant(
+        { kind: 'clear', queuedAt: '2026-12-10T10:06:00.000Z' },
+        { current: null, previous: activeSpot },
+      ),
+    ).toBe(true);
+
+    // Create already reflected or superseded on server is redundant
+    expect(
+      isPendingOpRedundant(
+        {
+          kind: 'create',
+          queuedAt: '2026-12-10T10:04:00.000Z',
+          payload: {
+            lat: 40.4,
+            lng: -3.7,
+            accuracyMeters: 10,
+            locationSource: 'gps',
+            floor: null,
+            zone: null,
+            spotNumber: null,
+            notes: '',
+            meterExpiresAt: null,
+            clientUpdatedAt: '2026-12-10T10:04:00.000Z',
+          },
+        },
+        { current: activeSpot, previous: null },
+      ),
+    ).toBe(true);
+  });
+
+  it('ignores malformed pending operation payloads', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(PENDING_OP_KEY, '{"kind":"unknown"}');
+    expect(loadPendingOp(storage)).toBeNull();
   });
 });
