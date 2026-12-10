@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Copy, Nfc, Share2, Smartphone, X } from 'lucide-react';
+import { Check, Copy, Nfc, Share2, X } from 'lucide-react';
 import { useState, useSyncExternalStore } from 'react';
 
 interface NfcSetupModalProps {
@@ -58,7 +58,7 @@ export default function NfcSetupModal({ token, onClose }: NfcSetupModalProps) {
       await ndef.write({
         records: [{ recordType: 'url', data: stickerUrl }],
       });
-      setWriteStatus('NFC sticker programmed! Tap it anytime to save your car spot.');
+      setWriteStatus('NFC sticker programmed. Tap it anytime to save your car spot.');
     } catch (err) {
       setWriteStatus(null);
       setWriteError(
@@ -73,48 +73,47 @@ export default function NfcSetupModal({ token, onClose }: NfcSetupModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/75 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#111315]/45 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="NFC Sticker Setup and Family Sharing"
     >
-      <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-slate-800 bg-slate-900 p-5 pb-8 shadow-2xl sm:rounded-3xl sm:pb-6">
-        <div className="mb-4 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
-              <Nfc className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold text-white">NFC Sticker & Sharing</h2>
-              <p className="text-xs text-slate-400">
-                Works on both iPhone and Android
-              </p>
-            </div>
+      <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[#DFDDD6] bg-white p-5 pb-8 shadow-xl sm:rounded-2xl sm:pb-6">
+        <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-[#D8D5CD] sm:hidden" />
+
+        <div className="mb-5 flex items-start justify-between border-b border-[#ECEAE3] pb-3.5">
+          <div>
+            <h2 className="text-base font-semibold tracking-tight text-[#111315]">
+              NFC Sticker & Sharing
+            </h2>
+            <p className="mt-0.5 text-xs text-[#6B7078]">
+              Works with iPhone and Android
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+            className="rounded-lg p-1.5 text-[#6B7078] transition hover:bg-[#F4F3EF] hover:text-[#111315]"
             aria-label="Close setup modal"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="space-y-4">
-          <section className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+        <div className="space-y-3.5">
+          <section className="rounded-xl border border-[#E5E3DC] bg-[#F8F7F4] p-4">
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#111315]">
                 1. Private NFC Sticker Link
               </span>
               <button
                 type="button"
                 onClick={() => copyUrl(stickerUrl, 'sticker')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFDDD6] bg-white px-2.5 py-1 text-xs font-semibold text-[#111315] hover:bg-[#F4F3EF]"
               >
                 {copiedTarget === 'sticker' ? (
                   <>
-                    <Check className="h-3.5 w-3.5" /> Copied
+                    <Check className="h-3.5 w-3.5 text-[#15803D]" /> Copied
                   </>
                 ) : (
                   <>
@@ -123,12 +122,13 @@ export default function NfcSetupModal({ token, onClose }: NfcSetupModalProps) {
                 )}
               </button>
             </div>
-            <p className="break-all rounded-xl bg-slate-900 px-3 py-2 font-mono text-[11px] text-slate-300">
+            <p className="break-all rounded-lg border border-[#E5E3DC] bg-white px-3 py-2 font-mono text-[11px] text-[#3A3E45]">
               {stickerUrl || 'Loading URL...'}
             </p>
-            <p className="mt-2 text-xs text-slate-400">
-              Write this URL once to your car&apos;s NFC sticker. Tapping it opens TapPark,
-              saves your current spot, and opens the notes sheet.
+            <p className="mt-2 text-xs leading-relaxed text-[#5C6066]">
+              Write this URL once to your car&apos;s NFC sticker. Tapping it opens TapPark
+              and immediately saves your location; you can add floor or pillar notes
+              afterward if needed.
             </p>
 
             {supportsWebNfc && (
@@ -136,7 +136,7 @@ export default function NfcSetupModal({ token, onClose }: NfcSetupModalProps) {
                 type="button"
                 disabled={isWriting || !stickerUrl}
                 onClick={handleWebNfcWrite}
-                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B5FFF] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#094ED8] disabled:opacity-60"
               >
                 <Nfc className="h-4 w-4" />
                 {isWriting ? 'Waiting for NFC Sticker...' : 'Write to NFC Sticker Now'}
@@ -144,29 +144,28 @@ export default function NfcSetupModal({ token, onClose }: NfcSetupModalProps) {
             )}
 
             {writeStatus && (
-              <p className="mt-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+              <p className="mt-2 rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-2 text-xs text-[#166534]">
                 {writeStatus}
               </p>
             )}
             {writeError && (
-              <p className="mt-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+              <p className="mt-2 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs text-[#991B1B]">
                 {writeError}
               </p>
             )}
           </section>
 
-          <section className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
-            <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
-              <Smartphone className="h-4 w-4 text-sky-400" />
-              iPhone & NFC Tools Setup
-            </div>
-            <ol className="list-inside list-decimal space-y-1.5 text-xs leading-relaxed text-slate-300">
+          <section className="rounded-xl border border-[#E5E3DC] bg-white p-4">
+            <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#4A4E55]">
+              iPhone Setup (NFC Tools)
+            </h3>
+            <ol className="list-inside list-decimal space-y-1.5 text-xs leading-relaxed text-[#4A4E55]">
               <li>
-                Install the free <strong>NFC Tools</strong> app from the App Store (or use
-                the Android button above).
+                Install <strong>NFC Tools</strong> from the App Store (or use the Android
+                writer button above).
               </li>
               <li>
-                Open <strong>Write → Add a record → URL / URI</strong> and paste the
+                Go to <strong>Write → Add a record → URL / URI</strong> and paste your
                 Private NFC Sticker Link.
               </li>
               <li>
@@ -174,26 +173,27 @@ export default function NfcSetupModal({ token, onClose }: NfcSetupModalProps) {
                 sticker.
               </li>
               <li>
-                Optional: In iPhone <strong>Shortcuts → Automation → NFC</strong>, set the
-                tag to <strong>Open URLs</strong> to skip tapping the iOS banner.
+                Optional: In iPhone <strong>Shortcuts → Automation → NFC</strong>, choose{' '}
+                <strong>Open URLs</strong> to launch TapPark directly without tapping the
+                banner.
               </li>
             </ol>
           </section>
 
-          <section className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+          <section className="rounded-xl border border-[#E5E3DC] bg-[#F8F7F4] p-4">
             <div className="mb-2 flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-sky-300">
-                <Share2 className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#111315]">
+                <Share2 className="h-3.5 w-3.5 text-[#0B5FFF]" />
                 2. Share With Sister (View Link)
               </span>
               <button
                 type="button"
                 onClick={() => copyUrl(shareUrl, 'share')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500/15 px-2.5 py-1 text-xs font-semibold text-sky-300 hover:bg-sky-500/25"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFDDD6] bg-white px-2.5 py-1 text-xs font-semibold text-[#111315] hover:bg-[#F4F3EF]"
               >
                 {copiedTarget === 'share' ? (
                   <>
-                    <Check className="h-3.5 w-3.5" /> Copied
+                    <Check className="h-3.5 w-3.5 text-[#15803D]" /> Copied
                   </>
                 ) : (
                   <>
@@ -202,13 +202,13 @@ export default function NfcSetupModal({ token, onClose }: NfcSetupModalProps) {
                 )}
               </button>
             </div>
-            <p className="break-all rounded-xl bg-slate-900 px-3 py-2 font-mono text-[11px] text-slate-300">
+            <p className="break-all rounded-lg border border-[#E5E3DC] bg-white px-3 py-2 font-mono text-[11px] text-[#3A3E45]">
               {shareUrl || 'Loading URL...'}
             </p>
-            <p className="mt-2 text-xs text-slate-400">
-              Send this view-only bookmark link to your sister so she can check where the
-              car is without overwriting your spot. When she taps the NFC sticker in the
-              car, her Android will automatically update the shared spot too.
+            <p className="mt-2 text-xs leading-relaxed text-[#5C6066]">
+              Send this bookmark link to your sister so she can see where the car is parked
+              without overwriting the spot. Tapping the NFC sticker in the car from her
+              Android also updates the shared spot.
             </p>
           </section>
         </div>

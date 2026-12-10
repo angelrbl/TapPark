@@ -4,8 +4,8 @@
   "description": "Scan your NFC sticker to save your car location and underground parking notes across iPhone and Android.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#090d16",
-  "theme_color": "#090d16",
+  "background_color": "#f4f3ef",
+  "theme_color": "#f4f3ef",
   "orientation": "portrait",
   "icons": [
     {

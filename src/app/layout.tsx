@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    statusBarStyle: 'black-translucent',
+    statusBarStyle: 'default',
     title: 'TapPark',
   },
 };
@@ -22,7 +22,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: 'cover',
-  themeColor: '#090d16',
+  themeColor: '#f4f3ef',
 };
 
 export default function RootLayout({
@@ -32,7 +32,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-dvh antialiased selection:bg-emerald-500/30">
+      <body className="min-h-dvh antialiased selection:bg-[#0B5FFF]/15 selection:text-[#0B5FFF]">
         {children}
       </body>
     </html>

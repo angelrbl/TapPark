@@ -16,12 +16,12 @@ interface ParkingMapProps {
 function createCarIcon(draggable: boolean): L.DivIcon {
   return L.divIcon({
     className: 'tappark-car-marker',
-    iconSize: [40, 48],
-    iconAnchor: [20, 44],
+    iconSize: [38, 46],
+    iconAnchor: [19, 43],
     html: `
       <div style="display:flex;flex-direction:column;align-items:center;cursor:${draggable ? 'grab' : 'pointer'};">
-        <div style="width:36px;height:36px;border-radius:9999px;background:#10b981;border:3px solid #ecfdf5;box-shadow:0 8px 20px rgba(16,185,129,0.45);display:flex;align-items:center;justify-content:center;color:#052e16;font-weight:800;font-size:15px;">P</div>
-        <div style="width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:10px solid #ecfdf5;margin-top:-2px;"></div>
+        <div style="width:34px;height:34px;border-radius:9999px;background:#0b5fff;border:3px solid #ffffff;box-shadow:0 4px 12px rgba(17,19,21,0.28);display:flex;align-items:center;justify-content:center;color:#ffffff;font-weight:800;font-size:14px;letter-spacing:-0.02em;">P</div>
+        <div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid #ffffff;margin-top:-2px;filter:drop-shadow(0 2px 2px rgba(17,19,21,0.22));"></div>
       </div>
     `,
   });
@@ -30,10 +30,10 @@ function createCarIcon(draggable: boolean): L.DivIcon {
 function createUserIcon(): L.DivIcon {
   return L.divIcon({
     className: 'tappark-user-marker',
-    iconSize: [20, 20],
-    iconAnchor: [10, 10],
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
     html: `
-      <div style="width:18px;height:18px;border-radius:9999px;background:#38bdf8;border:3px solid #f0f9ff;box-shadow:0 0 0 6px rgba(56,189,248,0.28);"></div>
+      <div style="width:16px;height:16px;border-radius:9999px;background:#111315;border:3px solid #ffffff;box-shadow:0 0 0 4px rgba(11,95,255,0.25);"></div>
     `,
   });
 }
@@ -134,9 +134,9 @@ export default function ParkingMap({
         if (!accuracyCircleRef.current) {
           accuracyCircleRef.current = L.circle(latLng, {
             radius: accuracyMeters,
-            color: '#10b981',
-            fillColor: '#10b981',
-            fillOpacity: 0.12,
+            color: '#0b5fff',
+            fillColor: '#0b5fff',
+            fillOpacity: 0.1,
             weight: 1.5,
           }).addTo(map);
         } else {
@@ -175,13 +175,13 @@ export default function ParkingMap({
   }, [carCoords, accuracyMeters, userCoords, isEditingPin]);
 
   return (
-    <div className="relative h-64 w-full overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
+    <div className="relative h-64 w-full overflow-hidden rounded-2xl border border-[#D8D5CD] bg-[#EAE8E1]">
       <div ref={containerRef} className="h-full w-full" />
       {isEditingPin && (
-        <div className="pointer-events-none absolute inset-x-3 top-3 z-[400] rounded-xl bg-slate-950/90 px-3 py-2 text-center text-xs font-medium text-emerald-300 ring-1 ring-emerald-500/40 backdrop-blur">
+        <div className="pointer-events-none absolute inset-x-3 top-3 z-[400] rounded-lg border border-[#D8D5CD] bg-white/95 px-3 py-2 text-center text-xs font-medium text-[#111315] shadow-sm">
           {carCoords
-            ? 'Drag the green P pin or tap anywhere on the map to adjust'
-            : 'Tap anywhere on the map to drop your garage entrance pin'}
+            ? 'Drag the P pin or tap the map to adjust location'
+            : 'Tap anywhere on the map to pin the garage entrance'}
         </div>
       )}
     </div>

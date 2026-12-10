@@ -1,25 +1,29 @@
 'use client';
 
 import {
-  AlertTriangle,
   CalendarPlus,
-  Car,
-  CheckCircle2,
+  Check,
   Clock,
   Compass,
-  Edit3,
-  KeyRound,
   Lock,
   MapPin,
   Navigation,
   Nfc,
+  Plus,
   RefreshCw,
   RotateCcw,
   Trash2,
   WifiOff,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import {
   buildAppleMapsUrl,
   buildGoogleMapsUrl,
@@ -53,8 +57,8 @@ import NotesSheet from './NotesSheet';
 const ParkingMap = dynamic(() => import('./ParkingMap'), {
   ssr: false,
   loading: () => (
-    <div className="flex h-64 w-full items-center justify-center rounded-2xl border border-slate-800 bg-slate-900 text-xs text-slate-400">
-      Loading interactive map...
+    <div className="flex h-64 w-full items-center justify-center rounded-2xl border border-[#D8D5CD] bg-[#EAE8E1] text-xs font-medium text-[#5C6066]">
+      Loading map...
     </div>
   ),
 });
@@ -278,8 +282,8 @@ export default function TapParkApp() {
         setToast({
           message:
             payload.lat !== null
-              ? 'New parking spot saved!'
-              : 'Saved underground spot (no GPS). Add floor or pillar notes below.',
+              ? 'Location saved.'
+              : 'Saved underground spot (no GPS).',
           canUndo: Boolean(res.state.previous),
         });
       } catch (err) {
@@ -307,14 +311,13 @@ export default function TapParkApp() {
           return next;
         });
         setToast({
-          message: 'Saved on phone (offline) — will sync when signal returns.',
+          message: 'Saved offline — will sync when signal returns.',
           canUndo: hadPrevious,
         });
       }
 
       setIsEditingPin(false);
       setDraftPin(null);
-      setShowNotesSheet(true);
     },
     [updateLocalState],
   );
@@ -364,8 +367,8 @@ export default function TapParkApp() {
         },
         {
           enableHighAccuracy: true,
-          timeout: 8000,
-          maximumAge: 0,
+          timeout: 5000,
+          maximumAge: 10_000,
         },
       );
     },
@@ -407,13 +410,17 @@ export default function TapParkApp() {
       }
 
       setToken(activeToken);
-      const valid = await fetchLatestState(activeToken);
-      if (cancelled) return;
       setIsCheckingAuth(false);
-      if (valid && action === 'park' && !initialActionHandledRef.current) {
+
+      // On NFC scan (?action=park), start GPS lock & save immediately without
+      // waiting for an extra GET round-trip first.
+      if (action === 'park' && !initialActionHandledRef.current) {
         initialActionHandledRef.current = true;
         startParkFlow(activeToken);
+        return;
       }
+
+      await fetchLatestState(activeToken);
     });
 
     return () => {
@@ -521,7 +528,7 @@ export default function TapParkApp() {
       updateLocalState(res.state);
       clearPendingOp();
       setPendingOp(null);
-      setToast({ message: 'Previous parking spot restored.' });
+      setToast({ message: 'Previous spot restored.' });
     } catch (err) {
       setToast({
         message: err instanceof Error ? err.message : 'Could not undo right now.',
@@ -541,7 +548,7 @@ export default function TapParkApp() {
       });
       updateLocalState(res.state);
       setToast({
-        message: 'Spot cleared! Glad you found your car.',
+        message: 'Parking spot cleared.',
         canUndo: Boolean(res.state.previous),
       });
     } catch {
@@ -549,7 +556,7 @@ export default function TapParkApp() {
       setPendingOp(queued);
       updateLocalState({ current: null, previous: state.current });
       setToast({
-        message: 'Cleared locally (offline) — will sync when online.',
+        message: 'Cleared offline — will sync when online.',
         canUndo: true,
       });
     }
@@ -568,7 +575,7 @@ export default function TapParkApp() {
       },
       () => {
         setIsLocatingUser(false);
-        setToast({ message: 'Could not determine your current walking position.' });
+        setToast({ message: 'Could not read your current position.' });
       },
       { enableHighAccuracy: true, timeout: 7000, maximumAge: 15_000 },
     );
@@ -615,10 +622,7 @@ export default function TapParkApp() {
   if (isCheckingAuth) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center px-6 text-center">
-        <div className="mb-3 flex h-14 w-14 animate-pulse items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
-          <Car className="h-7 w-7" />
-        </div>
-        <p className="text-sm font-medium text-slate-300">Loading TapPark...</p>
+        <p className="text-sm font-medium text-[#5C6066]">Loading TapPark...</p>
       </main>
     );
   }
@@ -626,14 +630,16 @@ export default function TapParkApp() {
   if (!token) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5 py-10">
-        <div className="rounded-3xl border border-slate-800 bg-slate-900/90 p-6 shadow-2xl">
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
-            <KeyRound className="h-6 w-6" />
+        <div className="rounded-2xl border border-[#DFDDD6] bg-white p-6 shadow-sm">
+          <div className="mb-4 flex items-center justify-between border-b border-[#ECEAE3] pb-3.5">
+            <h1 className="text-xl font-bold tracking-tight text-[#111315]">TapPark</h1>
+            <span className="rounded-md bg-[#F4F3EF] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#5C6066]">
+              PRIVATE
+            </span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">TapPark</h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
+          <p className="text-sm leading-relaxed text-[#5C6066]">
             Enter your private access key once, or scan your car&apos;s NFC sticker to
-            unlock your shared parking location.
+            connect this phone.
           </p>
 
           <form onSubmit={handleUnlockSubmit} className="mt-5 space-y-3">
@@ -641,20 +647,20 @@ export default function TapParkApp() {
               type="password"
               value={tokenInput}
               onChange={(e) => setTokenInput(e.target.value)}
-              placeholder="Private access key"
-              className="w-full rounded-2xl border border-slate-800 bg-slate-950 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+              placeholder="Access key"
+              className="w-full rounded-xl border border-[#DFDDD6] bg-[#F8F7F4] px-3.5 py-3 text-sm text-[#111315] placeholder:text-[#8E929A] focus:border-[#0B5FFF] focus:bg-white focus:outline-none"
             />
             {authError && (
-              <p className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+              <p className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs text-[#991B1B]">
                 {authError}
               </p>
             )}
             <button
               type="submit"
               disabled={!tokenInput.trim()}
-              className="w-full rounded-2xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+              className="w-full rounded-xl bg-[#111315] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#26292E] disabled:opacity-40"
             >
-              Unlock TapPark
+              Unlock
             </button>
           </form>
         </div>
@@ -662,38 +668,44 @@ export default function TapParkApp() {
     );
   }
 
-  const undergroundTags = [
-    spot?.floor ? `Floor ${spot.floor}` : null,
-    spot?.zone ? `Zone ${spot.zone}` : null,
-    spot?.spotNumber ? `Spot ${spot.spotNumber}` : null,
-  ].filter(Boolean);
+  const bayCells = [
+    spot?.floor ? { label: 'FLOOR', value: spot.floor } : null,
+    spot?.zone ? { label: 'ZONE', value: spot.zone } : null,
+    spot?.spotNumber ? { label: 'SPOT', value: spot.spotNumber } : null,
+  ].filter((cell): cell is { label: string; value: string } => cell !== null);
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-4 pb-10 pt-4">
       <header className="mb-4 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
-            <Car className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-lg font-bold leading-tight text-white">TapPark</h1>
-            <p className="text-[11px] text-slate-400">
-              {!isOnline
-                ? 'Offline mode'
-                : pendingOp
-                  ? 'Pending sync'
-                  : isSyncing
-                    ? 'Syncing...'
-                    : 'Shared car synced'}
-            </p>
-          </div>
+        <div className="flex items-baseline gap-2.5">
+          <h1 className="text-xl font-bold tracking-tight text-[#111315]">TapPark</h1>
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6B7078]">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                !isOnline
+                  ? 'bg-[#D97706]'
+                  : pendingOp
+                    ? 'bg-[#D97706]'
+                    : isSyncing
+                      ? 'animate-pulse bg-[#0B5FFF]'
+                      : 'bg-[#15803D]'
+              }`}
+            />
+            {!isOnline
+              ? 'Offline'
+              : pendingOp
+                ? 'Queued'
+                : isSyncing
+                  ? 'Syncing'
+                  : 'Synced'}
+          </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => void fetchLatestState(token)}
-            className="rounded-xl border border-slate-800 bg-slate-900 p-2.5 text-slate-300 transition hover:border-slate-700 hover:text-white"
+            className="rounded-lg border border-[#DFDDD6] bg-white p-2 text-[#4A4E55] transition hover:bg-[#F8F7F4] hover:text-[#111315]"
             aria-label="Refresh parking location"
             title="Refresh"
           >
@@ -702,9 +714,9 @@ export default function TapParkApp() {
           <button
             type="button"
             onClick={() => setShowSetupModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:border-emerald-500/40"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFDDD6] bg-white px-2.5 py-2 text-xs font-semibold text-[#111315] transition hover:bg-[#F8F7F4]"
           >
-            <Nfc className="h-4 w-4" />
+            <Nfc className="h-3.5 w-3.5 text-[#0B5FFF]" />
             NFC
           </button>
           <button
@@ -713,7 +725,7 @@ export default function TapParkApp() {
               clearStoredToken();
               setToken(null);
             }}
-            className="rounded-xl border border-slate-800 bg-slate-900 p-2.5 text-slate-400 transition hover:text-white"
+            className="rounded-lg border border-[#DFDDD6] bg-white p-2 text-[#6B7078] transition hover:bg-[#F8F7F4] hover:text-[#111315]"
             aria-label="Lock app"
             title="Lock app"
           >
@@ -723,18 +735,18 @@ export default function TapParkApp() {
       </header>
 
       {(!isOnline || pendingOp) && (
-        <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
-          <span className="inline-flex items-center gap-2">
-            <WifiOff className="h-4 w-4 shrink-0" />
+        <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-[#FCD34D] bg-[#FFFBEB] px-3.5 py-2.5 text-xs text-[#92400E]">
+          <span className="inline-flex items-center gap-2 font-medium">
+            <WifiOff className="h-3.5 w-3.5 shrink-0" />
             {isOnline
-              ? 'Offline changes queued — ready to sync.'
-              : 'No cell signal — changes saved safely on this phone.'}
+              ? 'Offline changes ready to sync.'
+              : 'Offline — saved on this phone.'}
           </span>
           {isOnline && pendingOp && (
             <button
               type="button"
               onClick={() => void flushPendingOperation(token)}
-              className="shrink-0 rounded-lg bg-amber-400 px-2.5 py-1 font-bold text-slate-950"
+              className="shrink-0 rounded-md bg-[#111315] px-2.5 py-1 font-semibold text-white"
             >
               Sync
             </button>
@@ -743,17 +755,17 @@ export default function TapParkApp() {
       )}
 
       {isLocatingPark && (
-        <div className="mb-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4">
+        <div className="mb-3 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] p-3.5">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-emerald-200">
-                Acquiring GPS location...
+              <p className="text-sm font-semibold text-[#1E3A8A]">
+                Saving your location...
               </p>
-              <p className="mt-0.5 text-xs text-emerald-300/80">
-                In an underground garage? Skip waiting and save notes immediately.
+              <p className="mt-0.5 text-xs text-[#3B82F6]">
+                Underground with no GPS? Save immediately without waiting.
               </p>
             </div>
-            <Compass className="h-5 w-5 shrink-0 animate-spin text-emerald-400" />
+            <Compass className="h-4 w-4 shrink-0 animate-spin text-[#0B5FFF]" />
           </div>
           <button
             type="button"
@@ -772,17 +784,17 @@ export default function TapParkApp() {
                 meterExpiresAt: null,
               });
             }}
-            className="mt-3 w-full rounded-xl bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+            className="mt-2.5 w-full rounded-lg bg-[#0B5FFF] px-3 py-2 text-xs font-semibold text-white hover:bg-[#094ED8]"
           >
-            Skip GPS & Save Underground Spot Now
+            Save Underground Spot Now
           </button>
         </div>
       )}
 
       {toast && (
-        <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-xs text-slate-200 shadow-lg">
+        <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-[#D8D5CD] bg-white px-3.5 py-2.5 text-xs font-medium text-[#111315] shadow-sm">
           <span className="inline-flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+            <Check className="h-3.5 w-3.5 shrink-0 text-[#15803D]" />
             {toast.message}
           </span>
           <div className="flex items-center gap-2">
@@ -790,7 +802,7 @@ export default function TapParkApp() {
               <button
                 type="button"
                 onClick={() => void handleUndo()}
-                className="inline-flex items-center gap-1 rounded-lg bg-amber-500/20 px-2.5 py-1 font-bold text-amber-300 hover:bg-amber-500/30"
+                className="inline-flex items-center gap-1 rounded-md border border-[#DFDDD6] bg-[#F8F7F4] px-2 py-1 text-xs font-semibold text-[#111315] hover:bg-[#ECEAE3]"
               >
                 <RotateCcw className="h-3 w-3" />
                 Undo
@@ -799,7 +811,8 @@ export default function TapParkApp() {
             <button
               type="button"
               onClick={() => setToast(null)}
-              className="text-slate-400 hover:text-white"
+              className="text-[#8E929A] hover:text-[#111315]"
+              aria-label="Dismiss notification"
             >
               ✕
             </button>
@@ -808,21 +821,23 @@ export default function TapParkApp() {
       )}
 
       {!spot ? (
-        <section className="mt-4 flex flex-1 flex-col items-center justify-center rounded-3xl border border-slate-800 bg-slate-900/70 p-7 text-center">
-          <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-3xl bg-slate-800 text-emerald-400">
-            <Nfc className="h-8 w-8" />
-          </div>
-          <h2 className="text-xl font-bold text-white">No Car Location Saved</h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-400">
-            Tap your NFC sticker inside the car when you park, or save your current
-            location manually below.
+        <section className="mt-2 flex flex-1 flex-col items-center justify-center rounded-2xl border border-[#DFDDD6] bg-white p-7 text-center shadow-[0_1px_2px_rgba(17,24,39,0.04)]">
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#8E929A]">
+            No Active Spot
+          </p>
+          <h2 className="mt-2 text-xl font-bold tracking-tight text-[#111315]">
+            Ready When You Park
+          </h2>
+          <p className="mt-2 max-w-xs text-sm leading-relaxed text-[#5C6066]">
+            Tap your NFC sticker inside the car to save your location automatically, or
+            log your current spot manually.
           </p>
 
           <button
             type="button"
             disabled={isLocatingPark}
             onClick={() => startParkFlow(token)}
-            className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-5 py-3.5 text-sm font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
+            className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B5FFF] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#094ED8] disabled:opacity-60"
           >
             <MapPin className="h-4 w-4" />
             Park Here Now
@@ -832,122 +847,140 @@ export default function TapParkApp() {
             <button
               type="button"
               onClick={() => void handleUndo()}
-              className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300 hover:text-amber-200"
+              className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#5C6066] hover:text-[#111315]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Restore cleared parking spot
+              Restore previous spot
             </button>
           )}
         </section>
       ) : (
-        <div className="space-y-4">
-          <section className="rounded-3xl border border-slate-800 bg-slate-900/85 p-4 shadow-xl">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
-                    <MapPin className="h-3 w-3" />
+        <div className="space-y-3">
+          <section className="overflow-hidden rounded-2xl border border-[#DFDDD6] bg-white shadow-[0_1px_2px_rgba(17,24,39,0.04)]">
+            <div className="p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-xs font-medium tabular-nums text-[#5C6066]">
                     Parked {formatRelativeTime(spot.parkedAt, nowMs)}
-                  </span>
-                  {spot.locationSource === 'underground_no_gps' ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-300">
-                      <AlertTriangle className="h-3 w-3" />
-                      Underground (No GPS)
-                    </span>
-                  ) : spot.locationSource === 'manual_pin' ? (
-                    <span className="rounded-full bg-sky-500/15 px-2.5 py-1 text-[11px] font-semibold text-sky-300">
-                      Manual map pin
-                    </span>
-                  ) : (
-                    spot.accuracyMeters !== null && (
-                      <span className="rounded-full bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-300">
-                        GPS ±{spot.accuracyMeters} m
-                      </span>
-                    )
+                    {spot.locationSource === 'underground_no_gps'
+                      ? ' · Underground (No GPS)'
+                      : spot.locationSource === 'manual_pin'
+                        ? ' · Manual pin'
+                        : spot.accuracyMeters !== null
+                          ? ` · ±${spot.accuracyMeters} m GPS`
+                          : ''}
+                  </p>
+                  <h2 className="mt-1 text-lg font-bold tracking-tight text-[#111315]">
+                    {activePin ? 'Car Location Saved' : 'Underground Spot Saved'}
+                  </h2>
+                  {distanceMeters !== null && (
+                    <p className="mt-0.5 text-xs font-semibold tabular-nums text-[#0B5FFF]">
+                      {formatDistance(distanceMeters)} away · ~
+                      {estimateWalkMinutes(distanceMeters)} min walk
+                    </p>
                   )}
                 </div>
 
-                {undergroundTags.length > 0 ? (
-                  <p className="mt-2.5 text-xl font-bold tracking-tight text-white">
-                    {undergroundTags.join(' • ')}
-                  </p>
-                ) : (
-                  <p className="mt-2.5 text-lg font-bold text-white">
-                    {activePin ? 'Car Pin Saved' : 'Underground Spot Saved'}
-                  </p>
-                )}
-
-                {distanceMeters !== null && (
-                  <p className="mt-1 text-xs font-medium text-sky-300">
-                    {formatDistance(distanceMeters)} away • ~
-                    {estimateWalkMinutes(distanceMeters)} min walk
-                  </p>
+                {state.previous && (
+                  <button
+                    type="button"
+                    onClick={() => void handleUndo()}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#DFDDD6] bg-[#F8F7F4] px-2.5 py-1.5 text-xs font-semibold text-[#111315] hover:bg-[#ECEAE3]"
+                    title="Restore previous parking spot"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    Undo
+                  </button>
                 )}
               </div>
 
-              {state.previous && (
-                <button
-                  type="button"
-                  onClick={() => void handleUndo()}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-semibold text-amber-300 hover:border-amber-500/40"
-                  title="Restore previous parking spot"
+              {bayCells.length > 0 && (
+                <div
+                  className={`mt-3 grid divide-x divide-[#E5E3DC] overflow-hidden rounded-xl border border-[#E5E3DC] bg-[#F8F7F4] ${
+                    bayCells.length === 1
+                      ? 'grid-cols-1'
+                      : bayCells.length === 2
+                        ? 'grid-cols-2'
+                        : 'grid-cols-3'
+                  }`}
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Undo
-                </button>
+                  {bayCells.map((cell) => (
+                    <div key={cell.label} className="px-3 py-2">
+                      <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#6B7078]">
+                        {cell.label}
+                      </p>
+                      <p className="mt-0.5 truncate text-base font-bold tabular-nums text-[#111315]">
+                        {cell.value}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {meterStatus && (
+                <div
+                  className={`mt-3 flex items-center justify-between rounded-xl border px-3 py-2 text-xs ${
+                    meterStatus.tone === 'expired'
+                      ? 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
+                      : meterStatus.tone === 'urgent'
+                        ? 'border-[#FCD34D] bg-[#FFFBEB] text-[#92400E]'
+                        : 'border-[#E5E3DC] bg-[#F8F7F4] text-[#111315]'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums">
+                    <Clock className="h-3.5 w-3.5" />
+                    Meter: {meterStatus.label}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadCurrentIcs(spot)}
+                    className="inline-flex items-center gap-1 rounded-md border border-black/10 bg-white px-2 py-1 text-[11px] font-semibold text-[#111315] hover:bg-[#F4F3EF]"
+                  >
+                    <CalendarPlus className="h-3 w-3" />
+                    Alert
+                  </button>
+                </div>
               )}
             </div>
 
-            {meterStatus && (
-              <div
-                className={`mt-3 flex items-center justify-between rounded-2xl border px-3 py-2 text-xs ${
-                  meterStatus.tone === 'expired'
-                    ? 'border-rose-500/40 bg-rose-500/15 text-rose-200'
-                    : meterStatus.tone === 'urgent'
-                      ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
-                      : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
-                }`}
-              >
-                <span className="inline-flex items-center gap-1.5 font-semibold">
-                  <Clock className="h-3.5 w-3.5" />
-                  Meter: {meterStatus.label}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleDownloadCurrentIcs(spot)}
-                  className="inline-flex items-center gap-1 rounded-lg bg-slate-950/50 px-2 py-1 text-[11px] font-semibold hover:bg-slate-950"
-                >
-                  <CalendarPlus className="h-3 w-3" />
-                  Alert
-                </button>
-              </div>
-            )}
-
-            <div className="mt-3 rounded-2xl border border-slate-800 bg-slate-950/60 p-3">
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-sm leading-relaxed text-slate-200">
-                  {spot.notes ? (
-                    spot.notes
-                  ) : (
-                    <span className="italic text-slate-500">
-                      No notes yet — add level, pillar, or nearby elevator.
-                    </span>
-                  )}
-                </p>
+            <div className="border-t border-[#ECEAE3] bg-[#FAF9F6] px-4 py-3">
+              {spot.notes || bayCells.length > 0 || meterStatus ? (
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-sm leading-relaxed text-[#2A2D32]">
+                    {spot.notes ? (
+                      spot.notes
+                    ) : (
+                      <span className="text-[#8E929A]">
+                        No extra note — tap Edit to add pillar or exit info.
+                      </span>
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowNotesSheet(true)}
+                    className="shrink-0 rounded-lg border border-[#DFDDD6] bg-white px-2.5 py-1 text-xs font-semibold text-[#111315] hover:bg-[#F4F3EF]"
+                  >
+                    Edit
+                  </button>
+                </div>
+              ) : (
                 <button
                   type="button"
                   onClick={() => setShowNotesSheet(true)}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-slate-700"
+                  className="flex w-full items-center justify-between text-left text-xs font-semibold text-[#0B5FFF] hover:text-[#094ED8]"
                 >
-                  <Edit3 className="h-3.5 w-3.5" />
-                  Edit
+                  <span className="inline-flex items-center gap-1.5">
+                    <Plus className="h-4 w-4" />
+                    Add floor, spot #, notes, or meter timer
+                  </span>
+                  <span className="text-[#8E929A]">Optional</span>
                 </button>
-              </div>
+              )}
             </div>
           </section>
 
           {(activePin || isEditingPin) && (
-            <section className="space-y-2.5">
+            <section className="space-y-2">
               <ParkingMap
                 carCoords={activePin}
                 accuracyMeters={
@@ -967,9 +1000,9 @@ export default function TapParkApp() {
                       type="button"
                       onClick={handleLocateUser}
                       disabled={isLocatingUser}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-semibold text-sky-300 hover:border-slate-700"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFDDD6] bg-white px-3 py-1.5 text-xs font-semibold text-[#111315] hover:bg-[#F8F7F4]"
                     >
-                      <Compass className="h-3.5 w-3.5" />
+                      <Compass className="h-3.5 w-3.5 text-[#0B5FFF]" />
                       {isLocatingUser ? 'Locating...' : 'My Distance'}
                     </button>
                     <button
@@ -978,7 +1011,7 @@ export default function TapParkApp() {
                         setDraftPin(activePin);
                         setIsEditingPin(true);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300 hover:border-slate-700"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFDDD6] bg-white px-3 py-1.5 text-xs font-semibold text-[#4A4E55] hover:bg-[#F8F7F4] hover:text-[#111315]"
                     >
                       <MapPin className="h-3.5 w-3.5" />
                       Adjust Pin
@@ -992,7 +1025,7 @@ export default function TapParkApp() {
                         setIsEditingPin(false);
                         setDraftPin(null);
                       }}
-                      className="flex-1 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300"
+                      className="flex-1 rounded-xl border border-[#DFDDD6] bg-white px-3 py-2 text-xs font-semibold text-[#4A4E55]"
                     >
                       Cancel
                     </button>
@@ -1000,7 +1033,7 @@ export default function TapParkApp() {
                       type="button"
                       disabled={!draftPin}
                       onClick={() => void handleSaveDraggedPin()}
-                      className="flex-1 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-50"
+                      className="flex-1 rounded-xl bg-[#0B5FFF] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
                     >
                       Save Pin Location
                     </button>
@@ -1014,20 +1047,20 @@ export default function TapParkApp() {
             <button
               type="button"
               onClick={() => setIsEditingPin(true)}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-700 bg-slate-900/40 px-4 py-3 text-xs font-semibold text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#C7C4BA] bg-white/60 px-4 py-3 text-xs font-semibold text-[#4A4E55] hover:border-[#0B5FFF] hover:text-[#0B5FFF]"
             >
               <MapPin className="h-4 w-4" />
-              Drop Garage Entrance Pin on Map (Optional)
+              Drop Garage Entrance Pin on Map
             </button>
           )}
 
           {activePin && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2.5">
               <a
                 href={buildAppleMapsUrl(activePin.lat, activePin.lng)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 rounded-2xl bg-white px-4 py-3 text-sm font-bold text-slate-950 transition hover:bg-slate-200"
+                className="flex items-center justify-center gap-2 rounded-xl bg-[#111315] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#26292E]"
               >
                 <Navigation className="h-4 w-4" />
                 Apple Maps
@@ -1036,20 +1069,20 @@ export default function TapParkApp() {
                 href={buildGoogleMapsUrl(activePin.lat, activePin.lng)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 rounded-2xl border border-slate-700 bg-slate-800 px-4 py-3 text-sm font-bold text-white transition hover:bg-slate-700"
+                className="flex items-center justify-center gap-2 rounded-xl border border-[#DFDDD6] bg-white px-4 py-3 text-sm font-semibold text-[#111315] transition hover:bg-[#F8F7F4]"
               >
-                <Navigation className="h-4 w-4 text-emerald-400" />
+                <Navigation className="h-4 w-4 text-[#0B5FFF]" />
                 Google Maps
               </a>
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3 pt-1">
+          <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
               disabled={isLocatingPark}
               onClick={() => startParkFlow(token)}
-              className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
+              className="flex items-center justify-center gap-2 rounded-xl bg-[#0B5FFF] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#094ED8] disabled:opacity-60"
             >
               <MapPin className="h-4 w-4" />
               Park Here Now
@@ -1057,7 +1090,7 @@ export default function TapParkApp() {
             <button
               type="button"
               onClick={() => void handleClearSpot()}
-              className="flex items-center justify-center gap-2 rounded-2xl border border-slate-800 bg-slate-900 px-4 py-3 text-sm font-semibold text-slate-300 transition hover:border-rose-500/40 hover:text-rose-300"
+              className="flex items-center justify-center gap-2 rounded-xl border border-[#DFDDD6] bg-white px-4 py-3 text-sm font-semibold text-[#4A4E55] transition hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#991B1B]"
             >
               <Trash2 className="h-4 w-4" />
               Found Car

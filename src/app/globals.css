@@ -1,28 +1,29 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 html,
 body {
-  background-color: #090d16;
-  color: #f8fafc;
+  background-color: #f4f3ef;
+  color: #111315;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Keep Leaflet controls aligned cleanly inside our dark cards */
 .leaflet-container {
-  background: #0f172a;
+  background: #eae8e1;
   font-family: inherit;
 }
 
 .leaflet-control-attribution {
   font-size: 10px !important;
-  background: rgba(9, 13, 22, 0.72) !important;
-  color: #94a3b8 !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  color: #52565e !important;
+  border-top-left-radius: 6px;
 }
 
 .leaflet-control-attribution a {
-  color: #6ee7b7 !important;
+  color: #0b5fff !important;
 }
