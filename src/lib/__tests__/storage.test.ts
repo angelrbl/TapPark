@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createParkingRepository, MemoryParkingBackend } from '../storage';
+import {
+  createParkingRepository,
+  MemoryParkingBackend,
+  resolveUpstashCredentials,
+} from '../storage';
 
 describe('parking repository', () => {
   it('overwrites previous active spot and retains single-slot undo buffer', async () => {
@@ -123,5 +127,32 @@ describe('parking repository', () => {
     const cleared = await repo.clearCurrentSpot();
     expect(cleared.current).toBeNull();
     expect(cleared.previous?.floor).toBe('P1');
+  });
+});
+
+describe('resolveUpstashCredentials', () => {
+  it('supports UPSTASH_REDIS_REST_*, Vercel KV_REST_API_*, and custom prefixed REST env vars', () => {
+    expect(resolveUpstashCredentials({})).toBeNull();
+
+    expect(
+      resolveUpstashCredentials({
+        UPSTASH_REDIS_REST_URL: 'https://upstash.example.com',
+        UPSTASH_REDIS_REST_TOKEN: 'tok-1',
+      }),
+    ).toEqual({ url: 'https://upstash.example.com', token: 'tok-1' });
+
+    expect(
+      resolveUpstashCredentials({
+        KV_REST_API_URL: 'https://kv.example.com',
+        KV_REST_API_TOKEN: 'tok-2',
+      }),
+    ).toEqual({ url: 'https://kv.example.com', token: 'tok-2' });
+
+    expect(
+      resolveUpstashCredentials({
+        TAPPARK_KV_REST_API_URL: 'https://custom.example.com',
+        TAPPARK_KV_REST_API_TOKEN: 'tok-3',
+      }),
+    ).toEqual({ url: 'https://custom.example.com', token: 'tok-3' });
   });
 });

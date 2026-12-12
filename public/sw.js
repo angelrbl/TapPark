@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tappark-shell-v1';
+const CACHE_NAME = 'tappark-shell-v2';
 const SHELL_URLS = ['/', '/manifest.json', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -30,14 +30,16 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/')) return;
+  if (url.pathname.startsWith('/api/') || url.pathname === '/sw.js') return;
 
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('/', copy)).catch(() => undefined);
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('/', copy)).catch(() => undefined);
+          }
           return response;
         })
         .catch(async () => {
@@ -47,6 +49,13 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
+
+  const isStaticAsset =
+    url.pathname.startsWith('/_next/static/') ||
+    url.pathname === '/icon.svg' ||
+    url.pathname === '/manifest.json';
+
+  if (!isStaticAsset) return;
 
   event.respondWith(
     caches.match(request).then(

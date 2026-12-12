@@ -1,13 +1,11 @@
 import { NextResponse } from 'next/server';
-import { resolveStorageBackend } from '@/lib/storage';
+import { resolveStorageBackend, resolveUpstashCredentials } from '@/lib/storage';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const hasUpstash = Boolean(
-    process.env.UPSTASH_REDIS_REST_URL?.trim() &&
-      process.env.UPSTASH_REDIS_REST_TOKEN?.trim(),
-  );
+  const hasUpstash = resolveUpstashCredentials() !== null;
+  const hasSecret = Boolean(process.env.TAPPARK_SECRET_TOKEN?.trim());
 
   let storage: string = hasUpstash ? 'upstash' : 'local-dev';
   if (!hasUpstash && process.env.NODE_ENV === 'production') {
@@ -21,7 +19,8 @@ export async function GET() {
   }
 
   return NextResponse.json({
-    ok: storage !== 'misconfigured',
+    ok: storage !== 'misconfigured' && hasSecret,
     storage,
+    hasSecret,
   });
 }

@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { isAuthorizedRequest } from '@/lib/auth';
-import { createParkingRepository } from '@/lib/storage';
+import {
+  createParkingRepository,
+  getStorageServerErrorMessage,
+} from '@/lib/storage';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +28,12 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error('POST /api/parking/undo failed:', error);
     return NextResponse.json(
-      { error: 'Failed to restore previous parking spot.' },
+      {
+        error: getStorageServerErrorMessage(
+          error,
+          'Failed to restore previous parking spot.',
+        ),
+      },
       { status: 500 },
     );
   }

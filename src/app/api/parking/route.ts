@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { isAuthorizedRequest } from '@/lib/auth';
-import { createParkingRepository } from '@/lib/storage';
+import {
+  createParkingRepository,
+  getStorageServerErrorMessage,
+} from '@/lib/storage';
 import {
   validateCreateParkingPayload,
   validateUpdateParkingPayload,
@@ -36,7 +39,7 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error('GET /api/parking failed:', error);
     return NextResponse.json(
-      { error: 'Failed to load parking state.' },
+      { error: getStorageServerErrorMessage(error, 'Failed to load parking state.') },
       { status: 500 },
     );
   }
@@ -67,7 +70,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error('POST /api/parking failed:', error);
     return NextResponse.json(
-      { error: 'Failed to save parking location.' },
+      { error: getStorageServerErrorMessage(error, 'Failed to save parking location.') },
       { status: 500 },
     );
   }
@@ -101,7 +104,7 @@ export async function PATCH(request: Request) {
   } catch (error) {
     console.error('PATCH /api/parking failed:', error);
     return NextResponse.json(
-      { error: 'Failed to update parking spot.' },
+      { error: getStorageServerErrorMessage(error, 'Failed to update parking spot.') },
       { status: 500 },
     );
   }
@@ -119,7 +122,7 @@ export async function DELETE(request: Request) {
   } catch (error) {
     console.error('DELETE /api/parking failed:', error);
     return NextResponse.json(
-      { error: 'Failed to clear parking spot.' },
+      { error: getStorageServerErrorMessage(error, 'Failed to clear parking spot.') },
       { status: 500 },
     );
   }

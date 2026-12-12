@@ -106,18 +106,60 @@ export class MemoryParkingBackend implements ParkingStoreBackend {
   }
 }
 
-export function resolveStorageBackend(): ParkingStoreBackend {
-  const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+export function resolveUpstashCredentials(
+  env: Record<string, string | undefined> = process.env,
+): { url: string; token: string } | null {
+  const directPairs: Array<[string, string]> = [
+    ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'],
+    ['KV_REST_API_URL', 'KV_REST_API_TOKEN'],
+  ];
 
-  if (url && token) {
-    return new UpstashBackend(url, token);
+  for (const [urlKey, tokenKey] of directPairs) {
+    const url = env[urlKey]?.trim();
+    const token = env[tokenKey]?.trim();
+    if (url && token) {
+      return { url, token };
+    }
+  }
+
+  for (const key of Object.keys(env)) {
+    let tokenKey: string | null = null;
+    if (key.endsWith('_REST_API_URL')) {
+      tokenKey = `${key.slice(0, -'_REST_API_URL'.length)}_REST_API_TOKEN`;
+    } else if (key.endsWith('_REDIS_REST_URL')) {
+      tokenKey = `${key.slice(0, -'_REDIS_REST_URL'.length)}_REDIS_REST_TOKEN`;
+    }
+    if (!tokenKey) continue;
+
+    const url = env[key]?.trim();
+    const token = env[tokenKey]?.trim();
+    if (url && token && url.startsWith('https://')) {
+      return { url, token };
+    }
+  }
+
+  return null;
+}
+
+const MISSING_UPSTASH_ERROR =
+  'Missing Upstash Redis REST credentials (UPSTASH_REDIS_REST_URL or KV_REST_API_URL) in production.';
+
+export function getStorageServerErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message === MISSING_UPSTASH_ERROR) {
+    return 'Storage backend is not configured on the server (missing Redis REST env vars).';
+  }
+  return fallback;
+}
+
+export function resolveStorageBackend(): ParkingStoreBackend {
+  const creds = resolveUpstashCredentials();
+
+  if (creds) {
+    return new UpstashBackend(creds.url, creds.token);
   }
 
   if (process.env.NODE_ENV === 'production') {
-    throw new Error(
-      'Missing UPSTASH_REDIS_REST_URL or UPSTASH_REDIS_REST_TOKEN in production.',
-    );
+    throw new Error(MISSING_UPSTASH_ERROR);
   }
 
   return new LocalDevFileBackend();

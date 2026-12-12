@@ -41,10 +41,10 @@ Tap the NFC sticker when you park to automatically save your GPS coordinates, ov
 
 1. Push this repository to GitHub.
 2. Import the repository in **Vercel** (Hobby free tier).
-3. In your Vercel project, go to **Marketplace / Integrations** and add **Upstash Redis** (free tier — automatically injects `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` and does not pause for inactivity).
+3. In your Vercel project, go to **Marketplace / Integrations** and add **Upstash Redis** (free tier — injects `KV_REST_API_URL` / `KV_REST_API_TOKEN` or `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`, both supported automatically, and does not pause for inactivity).
 4. In **Vercel → Project Settings → Environment Variables**, add:
    - `TAPPARK_SECRET_TOKEN` = your strong random secret.
-5. Deploy!
+5. Deploy! You can verify your Vercel configuration at `https://your-app.vercel.app/api/health` (it should return `{"ok":true,"storage":"upstash","hasSecret":true}`).
 
 ## NFC Sticker Setup (iPhone & Android)
 

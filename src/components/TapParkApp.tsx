@@ -165,6 +165,7 @@ export default function TapParkApp() {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const parkAttemptRef = useRef(0);
+  const initialActionRef = useRef<string | null>(null);
   const initialActionHandledRef = useRef(false);
   const prevOnlineRef = useRef(true);
 
@@ -303,6 +304,14 @@ export default function TapParkApp() {
           setAuthError('Invalid access key. Please check your NFC link or key.');
           return false;
         }
+        if (!isNetworkOrOfflineError(err)) {
+          setToast({
+            message:
+              err instanceof Error
+                ? err.message
+                : 'Failed to load parking location from server.',
+          });
+        }
         return true;
       } finally {
         setIsSyncing(false);
@@ -380,9 +389,8 @@ export default function TapParkApp() {
           queuedAt: nowIso,
         });
         setPendingOp(queued);
-        let hadPrevious = false;
+        const hadPrevious = Boolean(loadCachedState()?.current);
         setState((prev) => {
-          hadPrevious = Boolean(prev.current);
           const next: ParkingState = {
             current: optimisticSpot,
             previous: prev.current,
@@ -464,6 +472,10 @@ export default function TapParkApp() {
     const urlKey = params.get('key')?.trim() || null;
     const action = params.get('action');
 
+    if (action && !initialActionRef.current) {
+      initialActionRef.current = action;
+    }
+
     if (urlKey || action) {
       window.history.replaceState({}, '', window.location.pathname);
     }
@@ -494,7 +506,7 @@ export default function TapParkApp() {
 
       // On NFC scan (?action=park), start GPS lock & save immediately without
       // waiting for an extra GET round-trip first.
-      if (action === 'park' && !initialActionHandledRef.current) {
+      if (initialActionRef.current === 'park' && !initialActionHandledRef.current) {
         initialActionHandledRef.current = true;
         startParkFlow(activeToken);
         return;
