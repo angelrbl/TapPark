@@ -175,7 +175,7 @@ export default function ParkingMap({
   }, [carCoords, accuracyMeters, userCoords, isEditingPin]);
 
   return (
-    <div className="relative h-64 w-full overflow-hidden rounded-2xl border border-[#D8D5CD] bg-[#EAE8E1]">
+    <div className="relative isolate z-0 h-64 w-full overflow-hidden rounded-2xl border border-[#D8D5CD] bg-[#EAE8E1]">
       <div ref={containerRef} className="h-full w-full" />
       {isEditingPin && (
         <div className="pointer-events-none absolute inset-x-3 top-3 z-[400] rounded-lg border border-[#D8D5CD] bg-white/95 px-3 py-2 text-center text-xs font-medium text-[#111315] shadow-sm">
